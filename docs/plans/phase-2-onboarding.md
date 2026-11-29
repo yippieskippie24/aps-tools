@@ -97,8 +97,9 @@ Each item is usable on its own, safest first:
    it doesn't mean re-approving the forum key. See [member-emails.md](../member-emails.md).
 3. **Mailing list (Cloudflare):** destination address, then `LIST_NEWS`. The **destination
    address** is ✅ **built** ([decision 0017](../decisions/0017-cloudflare-and-jira-onboarding-steps.md)).
-   Adding to `LIST_NEWS` is still to do: test it on the test account first, and the APS list Worker
-   arrives in December.
+   Adding to `LIST_NEWS` is ✅ **built** ([decision 0020](../decisions/0020-adding-members-to-mailing-lists.md)):
+   try it on the test account first (`aps-tools cloudflare add-to-list … --dry-run`). The APS list
+   Worker arrives in December; until then onboarding leaves that part out.
 4. **Jira customer.** ✅ **Built** ([decision 0017](../decisions/0017-cloudflare-and-jira-onboarding-steps.md)).
    Atlassian emails new customers, so the welcome email explains it.
 5. **Discourse personal invite link:** ✅ **Built** (brought forward, so the welcome email needs

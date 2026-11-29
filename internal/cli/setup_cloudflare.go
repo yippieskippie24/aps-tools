@@ -30,10 +30,11 @@ func setupCloudflare(ctx context.Context, out io.Writer) error {
 	form := huh.NewForm(huh.NewGroup(
 		huh.NewNote().
 			Title("Connect Cloudflare (APS email and the mailing list)").
-			Description("You'll need a READ-ONLY Cloudflare API token. The exact permissions\n"+
-				"to tick are in docs/setup/cloudflare.md.\n\n"+
+			Description("You'll need a Cloudflare API token. The exact permissions to tick are\n"+
+				"in docs/setup/cloudflare.md: Read for checking members, plus Edit on two\n"+
+				"of them so onboarding can add new members.\n\n"+
 				"Nothing is saved until the token has been tested."),
-		token.field("Create one at dash.cloudflare.com → My Profile → API Tokens → Create Token\n→ \"Create Custom Token\" with the read-only permissions in the guide."),
+		token.field("Create one at dash.cloudflare.com → My Profile → API Tokens → Create Token\n→ \"Create Custom Token\" with the permissions in the guide."),
 	)).WithTheme(formTheme)
 	if err := form.RunWithContext(ctx); err != nil {
 		return cancelled(err)

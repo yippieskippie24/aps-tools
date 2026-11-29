@@ -38,5 +38,6 @@ The tool reads the lists with a read-only token (Workers Scripts: Read). Its par
 - **Still to verify before December:** that forwarding one message to *all* members works within
   the free plan's per-run limits. Test news@ with a realistic number of recipients and check the
   Worker's log says `forwarded to N/N`.
-- Phase 2 (adding members automatically) will edit these variables. That needs Workers Scripts:
-  Edit and must update one variable without disturbing the others.
+- Phase 2 (adding members automatically) edits these variables. That needs Workers Scripts:
+  Edit, and updates one variable without disturbing the others: see
+  [0020](0020-adding-members-to-mailing-lists.md).

@@ -26,7 +26,8 @@ forwards it to that group's members.
 
 > **Status (Nov 2026):** the switch-over to Cloudflare is planned for **December 2026**. Until then
 > Email Routing is off and the list Worker doesn't exist yet, but members are already verifying
-> their addresses. The member check shows who has and hasn't, and notes that routing is off.
+> their addresses. The member check shows who has and hasn't, and notes that routing is off. The
+> step-by-step checklist for the move is [plans/email-switchover.md](../plans/email-switchover.md).
 
 Cloudflare only forwards mail to **destination addresses** whose owners have clicked a
 verification link from Cloudflare. So a member receives list mail only if they're:
@@ -41,26 +42,27 @@ Worker exists, it reports 1 and 2 and says the list couldn't be checked.
 ## What you need
 
 - Access to the APS Cloudflare account.
-- A **read-only** Cloudflare API token, created in step 1. The tool never changes anything in
-  Cloudflare.
+- A Cloudflare API token, created in step 1. It can read everything the tool checks, and can
+  **edit** just two things, so onboarding can add new members: destination addresses, and the
+  list Worker's `LIST_` variables. The tool always shows what it will change and asks first.
 
-## 1. Create a read-only API token
+## 1. Create an API token
 
 1. Sign in at **https://dash.cloudflare.com**.
 2. Click the **profile icon** (top right) → **My Profile** → **API Tokens**. (An *account* token
    from Manage Account → Account API Tokens also works, but its form can look different.)
 3. Click **Create Token**, then next to **Create Custom Token** click **Get started**.
-4. **Token name:** `aps-tools (read-only)`
+4. **Token name:** `aps-tools`
 5. **Permissions.** The token is built from **policies**. Each policy has a **type** (Account or
    Zone), the **resources** it covers, and its **permissions**. You need **two policies**. Every
-   permission is **Read**.
+   permission is **Read** except two **Edit**s, explained below the tables.
 
    **Policy 1 — type: Account.** Resources: the APS account. Permissions:
 
    | Permission | Access |
    |---|---|
-   | Email Routing Addresses | Read |
-   | Workers Scripts | Read |
+   | Email Routing Addresses | **Edit** |
+   | Workers Scripts | **Edit** |
    | Workers KV Storage | Read |
 
    **Policy 2 — type: Zone.** Click **Add new policy** at the bottom of the form. Resources:
@@ -75,27 +77,29 @@ Worker exists, it reports 1 and 2 and says the list couldn't be checked.
    - **Don't add "Workers Routes".** It's for attaching Workers to web addresses, which the tool
      doesn't need.
    - **If "Workers Scripts" isn't offered:** in September 2026 Cloudflare began moving Workers
-     permissions to *roles*. Instead choose **Workers** with the role **Content Read-Only**, the
-     read-only equivalent that can read Worker code and settings. KV storage hasn't moved to roles
-     yet, so keep **Workers KV Storage: Read**.
+     permissions to *roles*. Instead choose **Workers** with a role that can **edit** Worker
+     settings (for example **Workers Admin**; **Content Read-Only** can only read, so onboarding
+     couldn't add members to the list). KV storage hasn't moved to roles yet, so keep
+     **Workers KV Storage: Read**.
 
 6. **Expiration:** optional. If you set an end date, add a calendar reminder.
-7. Click **Continue to summary**, check that every permission says **Read**, then **Create Token**.
+7. Click **Continue to summary**, check that only Email Routing Addresses and Workers Scripts say
+   **Edit** (everything else **Read**), then **Create Token**.
 8. **Copy the token now.** Cloudflare shows it only once. Save it in 1Password (and copy its
    secret reference), or keep it on the clipboard if you use the Keychain.
 
-> **Why read-only for now?** Checking members and `discover` only read, so a read-only token means
-> even a bug can't change APS email. Adding members automatically (Phase 2) will need two
-> permissions changed from **Read** to **Edit**, both in the **Account** policy:
+> **Why these two are Edit.** Everything else only reads, so even a bug can't change routing rules
+> or anything else in APS email.
 >
-> | Permission | Why Phase 2 needs Edit |
+> | Permission | What the tool changes with it |
 > |---|---|
-> | Email Routing Addresses | Add the member as a destination address. Cloudflare then emails them the verification link. **Already used** by onboarding to add new members ([decision 0017](../decisions/0017-cloudflare-and-jira-onboarding-steps.md)), and to re-send a verification email when you send "Verify your email" ([decision 0016](../decisions/0016-resend-cloudflare-verification.md)). |
-> | Workers Scripts | Add their address to `LIST_NEWS` (and other `LIST_` variables) on the list Worker. |
+> | Email Routing Addresses | Adds a new member as a destination address, so Cloudflare emails them the verification link ([decision 0017](../decisions/0017-cloudflare-and-jira-onboarding-steps.md)). Re-sends that email when asked ([decision 0016](../decisions/0016-resend-cloudflare-verification.md)). |
+> | Workers Scripts | Adds a new member's address to `LIST_NEWS` on the list Worker, and `aps-tools cloudflare add-to-list` / `remove-from-list` change any list ([decision 0020](../decisions/0020-adding-members-to-mailing-lists.md)). |
 >
-> When that feature arrives, **edit this same token** (API Tokens → ⋯ → **Edit**). Editing
-> permissions doesn't change the token itself, so nothing in 1Password or the tool's settings
-> needs updating. The tool will say if a write is refused for lack of permission.
+> **Already have a read-only token?** Edit the same token (API Tokens → ⋯ → **Edit**) and change
+> those two to Edit. Editing permissions doesn't change the token itself, so nothing in 1Password
+> or the tool's settings needs updating. If a change is refused for lack of permission, the tool
+> says which permission it needs.
 
 ## 2. Run the setup
 
@@ -111,8 +115,14 @@ It asks for the token (or its 1Password secret reference), then:
 4. finds the mailing lists and asks **which one goes to all members** (usually `news@`),
 5. **saves**, but only after all of that worked.
 
-> **Trying it on a test account first?** Run setup with a read-only token from the test account
-> and pick its domain. When you're ready for the real thing, run `aps-tools setup cloudflare`
+> **Trying it on a test account first?** Run setup with a token from the test account and pick its
+> domain. To keep your real settings untouched while testing, give the test run its own settings
+> folder: put `XDG_CONFIG_HOME=~/aps-test` in front of each command (e.g.
+> `XDG_CONFIG_HOME=~/aps-test aps-tools setup cloudflare`, then
+> `XDG_CONFIG_HOME=~/aps-test aps-tools cloudflare add-to-list test@example.com --dry-run`).
+> In that test setup, **keep the token in 1Password** and point it at the *test* token's item. The
+> Keychain holds one Cloudflare token for every settings folder, so saving the test token there
+> would replace your real one. When you're ready for the real thing, run `aps-tools setup cloudflare`
 > again with the APS token and domain. Each run replaces the previous choice.
 
 ## 3. Discover how the mailing list is set up

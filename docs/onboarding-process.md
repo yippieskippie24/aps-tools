@@ -27,8 +27,9 @@ shows this as "Waiting on member" until then. (Long-standing members who started
 began don't need it; see the setup guide.) See [setup/google-sheet.md](setup/google-sheet.md).
 
 **2. Mailing list (Cloudflare).** **With the tool:** onboarding adds their destination address
-(Cloudflare emails them the verification link). Adding them to the all-members list is still by
-hand, as below. **By hand:** APS email uses Cloudflare Email Routing with a Worker that
+(Cloudflare emails them the verification link), then adds them to the all-members list
+(`LIST_NEWS`). Once the list Worker exists (December 2026), there's nothing to do by hand. To change
+another list, use `aps-tools cloudflare add-to-list <email> --list photos`. **By hand:** APS email uses Cloudflare Email Routing with a Worker that
 forwards list mail to members. In the Cloudflare dashboard: the APS domain → **Email** →
 **Email Routing** → **Destination addresses** → **Add destination address**. Cloudflare then emails
 the member a verification link; list mail only reaches them **after they click it**. Then add their

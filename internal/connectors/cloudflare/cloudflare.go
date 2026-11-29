@@ -24,6 +24,7 @@ import (
 
 	"github.com/yippieskippie24/aps-tools/internal/config"
 	"github.com/yippieskippie24/aps-tools/internal/connectors"
+	"github.com/yippieskippie24/aps-tools/internal/progress"
 	"github.com/yippieskippie24/aps-tools/internal/secrets"
 )
 
@@ -355,10 +356,13 @@ func (c *Connector) ruleForwardingTo(ctx context.Context, email string) (string,
 	return "", false, nil
 }
 
-// PlanOnboard implements connectors.Onboarder: someone who isn't a
-// destination address yet gets added as one. Adding them to the
-// all-members list (LIST_NEWS on the list Worker) isn't automated yet; the
-// plan says so when there's a list they're not on. It changes nothing.
+// PlanOnboard implements connectors.Onboarder. The plan has up to two parts:
+//   - someone who isn't a destination address yet is added as one
+//     (Cloudflare then emails them a verification link);
+//   - someone who isn't on the all-members list (LIST_NEWS on the list
+//     Worker) is added to it (see listedit.go).
+//
+// It changes nothing.
 func (c *Connector) PlanOnboard(ctx context.Context, p connectors.Person, current connectors.MemberStatus) (string, error) {
 	if current.State == connectors.StateOK || current.State == connectors.StatePending {
 		return "", nil
@@ -367,35 +371,63 @@ func (c *Connector) PlanOnboard(ctx context.Context, p connectors.Person, curren
 	if err != nil {
 		return "", err
 	}
-	if dest, _ := findDestination(addrs, p.Email); dest != destMissing {
-		return "", nil // already added: the rest (the list) is by hand for now
+	var parts []string
+	if dest, _ := findDestination(addrs, p.Email); dest == destMissing {
+		parts = append(parts, "Add them as a destination address (Cloudflare emails them a verification link to click)")
 	}
-	action := "Add them as a destination address (Cloudflare emails them a verification link to click)"
-	if lists, err := c.client.LoadLists(ctx, c.cfg.AccountID, c.cfg.ZoneID); err == nil {
-		if all, ok := FindList(lists, c.cfg.MembersListName()); ok && !all.Has(p.Email) {
-			action += ". Adding them to " + all.Address + " is still by hand"
+	if ch, ok := c.listPlan(ctx, p.Email); ok && !ch.Nothing {
+		step := "add them to " + ch.List.Address
+		if len(parts) == 0 {
+			step = "Add them to " + ch.List.Address
 		}
+		parts = append(parts, step)
 	}
-	return action, nil
+	return strings.Join(parts, ", then "), nil
+}
+
+// listPlan plans adding email to the all-members list. ok is false when
+// there's no list the tool can change (e.g. before the switch-over); the
+// check then reports that instead.
+func (c *Connector) listPlan(ctx context.Context, email string) (ListChange, bool) {
+	ch, err := c.PlanListChange(ctx, c.cfg.MembersListName(), email, true)
+	return ch, err == nil
 }
 
 // Onboard implements connectors.Onboarder: add the member as a destination
-// address, which makes Cloudflare email them a verification link. It checks
-// again first, so someone already added isn't added twice (and doesn't get a
-// second verification email). This CHANGES the account.
+// address (which makes Cloudflare email them a verification link), then add
+// them to the all-members list. It checks again first, so someone already
+// added isn't added twice (and doesn't get a second verification email).
+// This CHANGES the account and the list Worker.
 func (c *Connector) Onboard(ctx context.Context, p connectors.Person) (string, error) {
 	addrs, err := c.client.ListAddresses(ctx, c.cfg.AccountID)
 	if err != nil {
 		return "", err
 	}
+	var done []string
 	switch dest, _ := findDestination(addrs, p.Email); dest {
-	case destVerified:
-		return "Already a verified destination address; nothing to do.", nil
-	case destPending:
-		return "Already a destination address, waiting for them to verify; nothing to do.", nil
+	case destVerified, destPending:
+		// already added: nothing to do for this part
+	default:
+		progress.Report(ctx, "Adding them as a destination address in Cloudflare")
+		if _, err := c.client.CreateAddress(ctx, c.cfg.AccountID, p.Email); err != nil {
+			return "", errors.New("couldn't add them as a destination address: " + err.Error())
+		}
+		done = append(done, "Added them as a destination address; Cloudflare is emailing them a verification link.")
 	}
-	if _, err := c.client.CreateAddress(ctx, c.cfg.AccountID, p.Email); err != nil {
-		return "", errors.New("couldn't add them as a destination address: " + err.Error())
+	if ch, ok := c.listPlan(ctx, p.Email); ok && !ch.Nothing {
+		progress.Report(ctx, "Adding them to "+ch.List.Address)
+		did, err := c.ApplyListChange(ctx, ch)
+		if err != nil {
+			msg := "couldn't add them to " + ch.List.Address + ": " + err.Error()
+			if len(done) > 0 {
+				msg = strings.Join(done, " ") + " But " + msg
+			}
+			return "", errors.New(msg)
+		}
+		done = append(done, did)
 	}
-	return "Added them as a destination address; Cloudflare is emailing them a verification link.", nil
+	if len(done) == 0 {
+		return "Already set up in Cloudflare; nothing to do.", nil
+	}
+	return strings.Join(done, " "), nil
 }

@@ -8,14 +8,13 @@ system (membership sheet, mailing list, Jira service desk, Discourse) from one p
 > - shows everyone on the membership sheet, grouped by what they still need;
 > - plans each onboarding, gated on the membership sheet (with a recorded override when you know
 >   better);
-> - adds new members in Cloudflare (destination address) and Jira (customer), and creates their
->   personal forum invite;
+> - adds new members in Cloudflare (destination address and the all-members list) and Jira
+>   (customer), and creates their personal forum invite;
 > - follows up on many members at once: re-sends Cloudflare's verification email, onboards
 >   whoever you tick, and helps you email them;
 > - writes the emails you send members, ready to copy into Mail.
 >
-> Adding members to the all-members list (`LIST_NEWS`) and writing status back to the sheet are
-> next. See the
+> Writing status back to the membership sheet is next. See the
 > [roadmap](docs/design.md#4-features-and-phases).
 
 ## Install
@@ -46,6 +45,7 @@ aps-tools check alex@example.com   # check a member in every system
 aps-tools onboard alex@example.com # plan (and do) a new member's setup
 aps-tools followups                # members only part-way set up, and what to do
 aps-tools email welcome alex@example.com  # open an email, ready to copy into Mail
+aps-tools cloudflare add-to-list alex@example.com --list photos  # change a mailing list
 aps-tools email --help             # list every kind of member email
 aps-tools log                      # see what the tool has changed
 aps-tools setup                    # connect APS systems (guided)
@@ -87,6 +87,7 @@ Confirmations and choices appear in popups too, and the result shows on the bott
 | Connect a system (Jira, 1Password, …) | [Setup guides](docs/setup/README.md) |
 | Set up or edit the member emails | [Member emails](docs/member-emails.md) |
 | Onboard a member by hand (or understand the process) | [How APS member onboarding works](docs/onboarding-process.md) |
+| Move APS email from IONOS to Cloudflare | [Switch-over checklist](docs/plans/email-switchover.md) |
 | Understand what the tool does and why | [Design](docs/design.md) |
 | Change the code | [Architecture](docs/architecture.md) · [Development Guide](docs/development.md) |
 | Know why a decision was made | [Decision records](docs/decisions/) |

@@ -9,6 +9,7 @@ import (
 	"mime"
 	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"net/url"
 	"strings"
 	"time"
@@ -22,7 +23,8 @@ import (
 // apiBase is Cloudflare's API address. Tests point the client elsewhere.
 const apiBase = "https://api.cloudflare.com/client/v4"
 
-// Client makes read-only calls to the Cloudflare API with an API token.
+// Client calls the Cloudflare API with an API token. Calls that change
+// anything say "This CHANGES …" in their comment; the rest only read.
 type Client struct {
 	token      string
 	baseURL    string
@@ -224,21 +226,26 @@ func (c *Client) ListAddresses(ctx context.Context, accountID string) ([]Address
 // send makes a change (POST or DELETE) and decodes the answer's "result"
 // into out (if not nil). Errors are explained like reads.
 func (c *Client) send(ctx context.Context, method, path string, body, out any) error {
-	var reader io.Reader
-	if body != nil {
-		data, err := json.Marshal(body)
-		if err != nil {
-			return err
-		}
-		reader = strings.NewReader(string(data))
+	if body == nil {
+		return c.sendRaw(ctx, method, path, "", nil, out)
 	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	return c.sendRaw(ctx, method, path, "application/json", strings.NewReader(string(data)), out)
+}
+
+// sendRaw is send with a body already encoded as contentType (e.g. the
+// multipart form a Worker's settings need).
+func (c *Client) sendRaw(ctx context.Context, method, path, contentType string, reader io.Reader, out any) error {
 	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, reader)
 	if err != nil {
 		return fmt.Errorf("couldn't build a request for Cloudflare: %w", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+c.token)
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
 	}
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -349,6 +356,46 @@ func (c *Client) GetWorkerBindings(ctx context.Context, accountID, script string
 	}
 	_, err := c.get(ctx, "/accounts/"+url.PathEscape(accountID)+"/workers/scripts/"+url.PathEscape(script)+"/settings", nil, &s)
 	return s.Bindings, err
+}
+
+// GetWorkerBindingsRaw returns a Worker's bindings exactly as Cloudflare
+// sends them, every field included, so they can be written back unchanged
+// (see PatchWorkerBindings).
+func (c *Client) GetWorkerBindingsRaw(ctx context.Context, accountID, script string) ([]json.RawMessage, error) {
+	var s struct {
+		Bindings []json.RawMessage `json:"bindings"`
+	}
+	_, err := c.get(ctx, "/accounts/"+url.PathEscape(accountID)+"/workers/scripts/"+url.PathEscape(script)+"/settings", nil, &s)
+	return s.Bindings, err
+}
+
+// PatchWorkerBindings replaces ALL of a Worker's bindings with bindings and
+// deploys it. Anything left out is removed, so callers must send every
+// binding back (see changeList in listedit.go). This CHANGES the Worker.
+func (c *Client) PatchWorkerBindings(ctx context.Context, accountID, script string, bindings []json.RawMessage) error {
+	settings, err := json.Marshal(map[string]any{"bindings": bindings})
+	if err != nil {
+		return err
+	}
+	// The settings endpoint takes a multipart form with one JSON part,
+	// named "settings".
+	var body strings.Builder
+	w := multipart.NewWriter(&body)
+	h := textproto.MIMEHeader{}
+	h.Set("Content-Disposition", `form-data; name="settings"`)
+	h.Set("Content-Type", "application/json")
+	part, err := w.CreatePart(h)
+	if err != nil {
+		return err
+	}
+	if _, err := part.Write(settings); err != nil {
+		return err
+	}
+	if err := w.Close(); err != nil {
+		return err
+	}
+	return c.sendRaw(ctx, http.MethodPatch, "/accounts/"+url.PathEscape(accountID)+"/workers/scripts/"+url.PathEscape(script)+"/settings",
+		w.FormDataContentType(), strings.NewReader(body.String()), nil)
 }
 
 // Module is one file of a Worker's code.

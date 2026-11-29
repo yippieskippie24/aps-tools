@@ -41,7 +41,7 @@ hidden) so it can be read or shared with whoever maintains this tool.`,
 		},
 	}
 	discover.Flags().StringVar(&saveCode, "save-code", "", "folder to save the Worker's code into (member emails hidden)")
-	cmd.AddCommand(discover)
+	cmd.AddCommand(discover, newListChangeCmd(true), newListChangeCmd(false))
 	return cmd
 }
 

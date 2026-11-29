@@ -108,7 +108,8 @@ Progress: the check engine, `aps-tools check`, the "Check a member" screen, guid
 the full check is built: verification, all-members list (`LIST_NEWS`), and other lists. So is
 `cloudflare discover`, which counts undeliverable list members. It works on the test account
 now, and on the APS account after the December 2026 switch-over
-([decision 0007](decisions/0007-mailing-lists-in-worker-variables.md)). **Discourse**: the check and `discourse discover` are built and connected to the real forum. **Google Sheet**: the check and `sheet discover` are built. **Every Phase 1 system is now built**; the Cloudflare list check has been confirmed against a test account running the list Worker. The sheet is now connected too, so all four systems are connected with real data.
+([decision 0007](decisions/0007-mailing-lists-in-worker-variables.md); checklist:
+[plans/email-switchover.md](plans/email-switchover.md)). **Discourse**: the check and `discourse discover` are built and connected to the real forum. **Google Sheet**: the check and `sheet discover` are built. **Every Phase 1 system is now built**; the Cloudflare list check has been confirmed against a test account running the list Worker. The sheet is now connected too, so all four systems are connected with real data.
 
 - Connectors for Google Sheet, Cloudflare, Jira, Discourse that can **look up** a member.
 - `aps-tools check <email>` and a TUI "Check a member" screen.
