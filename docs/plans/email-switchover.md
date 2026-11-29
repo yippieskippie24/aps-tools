@@ -24,15 +24,74 @@ Cloudflare and IONOS accounts, not in this repository.
 A member gets list mail after the switch only if they're **a destination address, verified, and
 on `LIST_NEWS`**. The member check (`aps-tools check`, the Members screen) reports all three.
 
+## What we found (November 2026)
+
+Read from Cloudflare (zone details and DNS records), so these are facts, not guesses:
+- **DNS is already on Cloudflare.** The domain's nameservers were moved there from IONOS's.
+  IONOS is still the domain's **registrar**, which has nothing to do with email: keep that
+  (or move it deliberately), even after IONOS email is cancelled.
+- **Mail still goes to IONOS:** two MX records point at IONOS's mail servers. Their TTL is
+  Cloudflare's "Auto" (5 minutes), so there's no need to lower it before the switch.
+- **SPF** allows only IONOS to send as the domain.
+- **Jira sends as the domain** (its service desk notifications): it has two DKIM records and a
+  bounce record pointing at Atlassian. Leave those alone. They don't depend on IONOS or on
+  Email Routing.
+- There's an **autodiscover** record pointing at IONOS. Mail apps use it to set up IONOS
+  mailboxes, but IONOS has none (below), so it's a leftover. Remove it once IONOS email is gone.
+- **No DMARC record.** Not needed for the switch; worth adding afterwards, starting with
+  `p=none` (see step 3).
+- The website and photo site are hosted elsewhere, not at IONOS, so the switch doesn't touch
+  them.
+- **Email Routing is off** for the domain.
+
+Read from the IONOS email pages (read-only):
+- **No mailboxes.** Nobody signs in to an IONOS inbox, so there's no stored mail to move.
+- **One mailing list, news@**, with about 50 subscribers. **Any subscriber may post** (not only
+  the moderator), and posts aren't held for approval. It's well used: over 1,300 messages so far.
+- **45 forwards**, of two kinds:
+  - **39 personal addresses**, one per member (first name + last name @ the domain), each
+    forwarding to that member's own email address;
+  - **6 role addresses**: info@ (2 recipients), membership@ (3), photos@ (2), prints@ (2),
+    requests@ (2) and treasurer@ (1).
+
+What that means in Cloudflare:
+- news@ → the list Worker, with `LIST_NEWS` filled from the IONOS subscribers. **The Worker must
+  accept posts from anyone on the list**, as IONOS does today, and refuse everyone else ❓
+  (check the tested Worker's code).
+- A Cloudflare forward rule sends to **one** address. So the role addresses with several
+  recipients (info@, membership@, photos@, prints@, requests@) go to the list Worker with their
+  own `LIST_` variable. treasurer@ is a plain forward.
+- **The personal addresses are not moving.** They were introduced along with an earlier Google
+  Workspace setup, but members didn't use them, and having two addresses confused people. New
+  members don't get one. After the switch, mail to them falls to the catch-all (step 1 decides
+  drop or webmaster). Members only need their **own** address on the Cloudflare lists.
+- So **news@ must list each member's own address**. If anyone subscribed to the IONOS list with
+  their personal @ address, use their real address instead in `LIST_NEWS`.
+
+### Who's ready (checked 29 November 2026)
+
+The IONOS news@ subscribers compared with Cloudflare's destination addresses and the membership
+sheet (counts only; the names are in the tool, not here):
+
+| Group | Count | What it means |
+|---|---|---|
+| On the sheet, vetted, **verified** with Cloudflare | 26 | Ready: they go into `LIST_NEWS` |
+| On the sheet, vetted, **not yet verified** | 7 | Need to click Cloudflare's email (Follow-ups) |
+| On the sheet, but "App vetted" not marked | 2 | Verified; the membership chair should confirm them |
+| **Not on the sheet**, not in Cloudflare | 13 | Likely former members, or a different address on the sheet: decide one by one |
+| **Not on the sheet**, but verified | 2 | Probably a different address on the sheet: check |
+| One of the above is a personal @ address | 1 | The member is also subscribed with their own address: drop it |
+| On the sheet but **not subscribed** to IONOS | 7 | Include them (onboarding adds them to news@): several are recent members |
+
+The sheet is the source of truth: `LIST_NEWS` should end up as every vetted member's own address.
+Anyone subscribed to IONOS who isn't on the sheet is a question for the membership chair, not
+something to copy across automatically.
+
 ## 1. Before switch day (members won't notice)
 
-- [ ] **List everything IONOS does for the domain.** For every address: is it the **mailing
-      list**, a **forward**, an **alias**, or a **real mailbox** someone signs in to? ❓
-      Cloudflare only forwards, and can't hold an inbox. Every real mailbox needs a new plan
-      (usually: forward to the person's own address) and, if its old mail matters, an export.
-- [ ] **Find where the domain's DNS is managed.** ❓ Email Routing needs the domain's DNS on
-      Cloudflare. If the nameservers still point at IONOS, moving them is a separate step that
-      also affects the website, so do it (and check the website) well before the email switch.
+- [x] **List everything IONOS does for the domain.** Done (see above): one list, 45 forwards, no
+      mailboxes.
+- [x] **Find where the domain's DNS is managed.** On Cloudflare already (see above).
 - [ ] **Check whether anyone sends *as* an @example.org address** through IONOS's mail servers. ❓
       If so, the domain's SPF record must keep allowing IONOS after the switch (see step 2).
 - [ ] **Get members verified with Cloudflare.** Anyone who hasn't clicked Cloudflare's
@@ -47,16 +106,20 @@ on `LIST_NEWS`**. The member check (`aps-tools check`, the Members screen) repor
   - [ ] **fill `LIST_NEWS`** from the IONOS subscriber export, cross-checked against the
         membership sheet. The IONOS list may include people who aren't on the sheet (e.g.
         honorary members): decide case by case;
-  - [ ] **who may send to news@?** Without a sender allowlist, anyone (and any spammer) can
-        reach every member. Confirm the Worker only forwards mail from allowed senders. ❓
+  - [ ] **who may send to news@?** Today any subscriber may post. Without a sender allowlist,
+        anyone (and any spammer) could reach every member. Confirm the Worker forwards only mail
+        from addresses on the list. ❓
   - [ ] **forward messages unchanged**: no subject tag or footer. Changing a message breaks its
         sender's signature (DKIM), and Gmail and Yahoo may then put forwarded mail in spam.
 - [ ] **Create the routing rules** (Email → Email Routing → Routing rules):
   - [ ] news@ (and any other group address) → **Send to a Worker** → the list Worker;
-  - [ ] each one-person role address → **Forward** to that person (they must be a verified
-        destination address too);
-  - [ ] the **catch-all** (mail to an address that has no rule): drop it, or forward it to the
-        webmaster. Decide which.
+  - [ ] the role addresses with several recipients → the list Worker, each with its own `LIST_`
+        variable;
+  - [ ] treasurer@ → **Forward** to that person (they must be a verified destination address
+        too). The personal addresses get no rules;
+  - [ ] the **catch-all** (mail to an address that has no rule, which now includes the old
+        personal addresses): drop it, or forward it to the webmaster. Decide which. Forwarding
+        for the first few months shows whether anyone still writes to the old addresses.
 - [ ] **Answer decision 0007's open question:** can one message be forwarded to *all* members
       within the free plan's limits? On the test account, send to a list with a realistic number
       of recipients and check the Worker's log says `forwarded to N/N`. ❓
@@ -68,8 +131,8 @@ on `LIST_NEWS`**. The member check (`aps-tools check`, the Members screen) repor
 
 ## 2. Switch day
 
-- [ ] **The day before:** lower the TTL on the domain's MX records (e.g. to 5 minutes), so the
-      change spreads quickly and could be undone quickly.
+- [ ] **Note down the current MX and SPF records** (DNS → Records), for rolling back. Their TTL
+      is already 5 minutes ("Auto"), so a change spreads quickly and can be undone quickly.
 - [ ] **Turn on Email Routing for the domain** (Email → Email Routing → Enable). Cloudflare offers
       to replace the existing MX records (IONOS's) with its own and to add an SPF record. Accept,
       but check the **SPF** record afterwards: a domain must have **only one** SPF record. If
@@ -89,7 +152,10 @@ on `LIST_NEWS`**. The member check (`aps-tools check`, the Members screen) repor
 
 - [ ] **Turn off the IONOS mailing list** once list mail is arriving through Cloudflare, so nobody
       gets everything twice. Tell members it's done.
-- [ ] **Raise the MX TTL** back to normal (e.g. 1 hour) after a few quiet days.
+- [ ] **Remove IONOS from SPF** and the IONOS **autodiscover** record, once nothing sends or
+      reads mail through IONOS any more.
+- [ ] **Add a DMARC record** (`_dmarc`, `v=DMARC1; p=none; rua=mailto:<an address you read>`)
+      to start seeing reports about mail sent as the domain. Tighten it later.
 - [ ] **In aps-tools** (nothing to change; this is what to expect):
   - the member check now reports news@ membership alongside verification;
   - **Follow-ups → Need setting up** lists vetted members who aren't on news@, and onboarding
