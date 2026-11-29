@@ -236,18 +236,20 @@ func (a App) planFor(mv memberView, reason string) (App, tea.Cmd) {
 	log, logErr := a.activityLog()
 	email := mv.person.Email
 	return a, tea.Batch(watch, func() tea.Msg {
-		_, conns, err := a.connect(ctx)
+		cfg, conns, err := a.connect(ctx)
 		if err != nil {
 			return popPlanMsg{err: err}
 		}
 		if reason == "" {
 			p, err := onboard.Prepare(ctx, conns, email)
+			p.AddByHand(cfg.Onboarding.ByHand)
 			return popPlanMsg{plan: p, err: err}
 		}
 		if logErr != nil {
 			return popPlanMsg{err: logErr} // an override must be recorded
 		}
 		p, err := onboard.PrepareOverride(ctx, conns, email, reason)
+		p.AddByHand(cfg.Onboarding.ByHand)
 		if err == nil && p.Override != "" {
 			progress.Report(ctx, "Recording the override in the activity log")
 			err = p.LogOverride(log)

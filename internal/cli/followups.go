@@ -107,7 +107,7 @@ member one by one.`,
 			ctx := progress.With(cmd.Context(), func(step string) {
 				lipgloss.Fprintln(out, dimStyle.Render("  "+step))
 			})
-			results := followup.Run(ctx, kind, conns, people, log)
+			results := followup.Run(ctx, kind, conns, people, log, cfg.Onboarding.ByHand)
 			lipgloss.Fprintln(out)
 			for _, res := range results {
 				mark := okStyle.Render("✓ ")

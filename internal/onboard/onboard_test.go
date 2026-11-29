@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/yippieskippie24/aps-tools/internal/activity"
+	"github.com/yippieskippie24/aps-tools/internal/config"
 	"github.com/yippieskippie24/aps-tools/internal/connectors"
 )
 
@@ -301,5 +302,23 @@ func TestWelcomeSent(t *testing.T) {
 	lines, _ := log.Recent(1)
 	if len(lines) != 1 || !strings.Contains(lines[0], "alex@example.com\tWelcome email\tok\tSent by the webmaster") {
 		t.Errorf("log = %v", lines)
+	}
+}
+
+// The settings' extra by-hand steps go into every ready plan, just before
+// the welcome email, as steps to do by hand.
+func TestAddByHand(t *testing.T) {
+	p := Plan{Ready: true, Steps: []Step{{System: "Membership sheet", Kind: Done}, {System: WelcomeStep, Kind: Manual}, {System: "Membership sheet record", Kind: Later}}}
+	p.AddByHand([]config.ByHandStep{{Name: " Old mailing list ", Action: "Add them by hand."}, {Name: "", Action: "ignored"}})
+	if len(p.Steps) != 4 || p.Steps[1].System != "Old mailing list" || p.Steps[1].Kind != Manual || p.Steps[1].Action != "Add them by hand." {
+		t.Fatalf("steps = %+v", p.Steps)
+	}
+	if !strings.Contains(p.Summary(), "2 steps to do by hand") {
+		t.Errorf("summary = %q", p.Summary())
+	}
+	notReady := Plan{}
+	notReady.AddByHand([]config.ByHandStep{{Name: "X"}})
+	if len(notReady.Steps) != 0 {
+		t.Error("a plan the sheet didn't pass gets no steps")
 	}
 }

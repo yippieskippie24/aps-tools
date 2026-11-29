@@ -65,6 +65,20 @@ Needs setup) or **3 Check a member** (paste their email), press Enter on them an
    popup; `--dry-run` just shows the plan);
 4. records every change in the activity log (`aps-tools log`).
 
+**Extra steps to do by hand.** If every new member needs something the tool can't do (for
+example, during a move between email systems), add it to the settings file
+(`~/.config/aps-tools/config.toml`, at the end), and it shows in every onboarding plan as a □ step,
+just before the welcome email:
+
+```toml
+[[onboarding.by_hand]]
+name = "Old mailing list"
+action = "Add them to the old mailing list by hand."
+```
+
+Add one block per step. Delete the block when it's no longer needed. No new version of the tool
+is required either way.
+
 **If the sheet isn't right yet** (not vetted, or not on it) but you know the member should be set
 up, add `--override "your reason"` (or choose **Override the sheet…** in the app). The override and reason are
 recorded in the activity log. Ask the membership chair to update the sheet too. Members whose

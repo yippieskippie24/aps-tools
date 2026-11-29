@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/yippieskippie24/aps-tools/internal/activity"
+	"github.com/yippieskippie24/aps-tools/internal/config"
 	"github.com/yippieskippie24/aps-tools/internal/connectors"
 	"github.com/yippieskippie24/aps-tools/internal/progress"
 	"github.com/yippieskippie24/aps-tools/internal/roster"
@@ -157,7 +158,7 @@ func TestRunResends(t *testing.T) {
 	var steps []string
 	ctx := progress.With(context.Background(), func(s string) { steps = append(steps, s) })
 	who := []connectors.Person{people[2].Person, people[1].Person} // Cat fails, Ben works
-	results := Run(ctx, Unverified, conns, who, log)
+	results := Run(ctx, Unverified, conns, who, log, nil)
 	if okN, failed := Count(results); okN != 1 || failed != 1 {
 		t.Fatalf("results %+v", results)
 	}
@@ -181,20 +182,24 @@ func TestRunResends(t *testing.T) {
 func TestRunOnboardsAndIsSafeToRepeat(t *testing.T) {
 	conns, _, invited, log := setup(t)
 	cat := []connectors.Person{{Email: "cat@example.com"}}
-	results := Run(context.Background(), NeedsSetup, conns, cat, log)
+	byHand := []config.ByHandStep{{Name: "Old mailing list", Action: "Add them by hand."}}
+	results := Run(context.Background(), NeedsSetup, conns, cat, log, byHand)
 	if len(results) != 1 || !results[0].OK || len(*invited) != 1 {
 		t.Fatalf("results %+v, invited %v", results, *invited)
+	}
+	if !strings.Contains(results[0].What, "Still to do by hand: Old mailing list") {
+		t.Errorf("the settings' by-hand step should be listed: %q", results[0].What)
 	}
 	if results[0].Person.FirstName != "Cat" || !strings.Contains(results[0].What, "Created a personal forum invite") {
 		t.Errorf("result %+v", results[0])
 	}
-	again := Run(context.Background(), NeedsSetup, conns, cat, log)
+	again := Run(context.Background(), NeedsSetup, conns, cat, log, nil)
 	if len(*invited) != 1 || !again[0].OK || !strings.Contains(again[0].What, "Nothing for the tool to do") {
 		t.Errorf("second run: %+v, invited %v", again, *invited)
 	}
 
 	// Someone the sheet doesn't pass is skipped, not onboarded.
-	eve := Run(context.Background(), NeedsSetup, conns, []connectors.Person{{Email: "eve@example.com"}}, log)
+	eve := Run(context.Background(), NeedsSetup, conns, []connectors.Person{{Email: "eve@example.com"}}, log, nil)
 	if eve[0].OK || !strings.HasPrefix(eve[0].What, "Skipped") || len(*invited) != 1 {
 		t.Errorf("eve: %+v", eve)
 	}
@@ -205,7 +210,7 @@ func TestRunStops(t *testing.T) {
 	conns, resent, _, log := setup(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if got := Run(ctx, Unverified, conns, []connectors.Person{people[1].Person}, log); len(got) != 0 || len(*resent) != 0 {
+	if got := Run(ctx, Unverified, conns, []connectors.Person{people[1].Person}, log, nil); len(got) != 0 || len(*resent) != 0 {
 		t.Errorf("ran %v after stopping", got)
 	}
 }

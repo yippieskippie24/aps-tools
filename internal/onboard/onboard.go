@@ -24,12 +24,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/yippieskippie24/aps-tools/internal/activity"
 	"github.com/yippieskippie24/aps-tools/internal/check"
+	"github.com/yippieskippie24/aps-tools/internal/config"
 	"github.com/yippieskippie24/aps-tools/internal/connectors"
 	"github.com/yippieskippie24/aps-tools/internal/progress"
 )
@@ -464,6 +466,31 @@ func planStep(ctx context.Context, c connectors.Connector, person connectors.Per
 		}
 	}
 	return step
+}
+
+// AddByHand adds the settings' extra by-hand steps (see
+// config.Onboarding) to a plan for someone the gate passed, just before the
+// welcome email, so they're never forgotten. They're Manual steps: the tool
+// only lists them.
+func (p *Plan) AddByHand(steps []config.ByHandStep) {
+	if !p.Ready {
+		return
+	}
+	var extra []Step
+	for _, s := range steps {
+		if strings.TrimSpace(s.Name) == "" {
+			continue
+		}
+		extra = append(extra, Step{System: strings.TrimSpace(s.Name), Kind: Manual, Action: strings.TrimSpace(s.Action)})
+	}
+	at := len(p.Steps)
+	for i, s := range p.Steps {
+		if s.System == WelcomeStep {
+			at = i
+			break
+		}
+	}
+	p.Steps = slices.Insert(p.Steps, at, extra...)
 }
 
 // ErrNotReady means a plan that didn't pass the gate was asked to run.

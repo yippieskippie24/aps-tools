@@ -68,6 +68,7 @@ log. Ask the membership chair to update the sheet too.`,
 			if err != nil {
 				return err
 			}
+			plan.AddByHand(cfg.Onboarding.ByHand)
 			printPlan(out, plan)
 			if !plan.Ready {
 				if plan.CanOverride() {

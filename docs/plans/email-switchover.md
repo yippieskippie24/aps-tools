@@ -101,6 +101,14 @@ something to copy across automatically.
 - [x] **Find where the domain's DNS is managed.** On Cloudflare already (see above).
 - [ ] **Check whether anyone sends *as* an @example.org address** through IONOS's mail servers. ❓
       If so, the domain's SPF record must keep allowing IONOS after the switch (see step 2).
+- [x] **Remind yourself in every onboarding plan:** an `[[onboarding.by_hand]]` step in the
+      settings file shows "add them to the IONOS list" as a □ step
+      ([how](../onboarding-process.md#onboarding-with-the-tool)). Delete it after the switch.
+- [ ] **Until the switch, add each new member to the IONOS news@ list by hand** (IONOS → Email →
+      the news@ mailing list → Manage members → Add members). aps-tools doesn't do this, and the
+      IONOS confirmation email in the welcome email only arrives once they're added. In the
+      29 November check, several recently vetted members weren't on the IONOS list, so they
+      weren't getting APS email.
 - [ ] **Get members verified with Cloudflare.** Anyone who hasn't clicked Cloudflare's
       verification email on switch day stops getting list mail. In the app: **Follow-ups →
       Haven't verified their email**, re-send to them, then send **one** Verify your email
@@ -168,8 +176,10 @@ something to copy across automatically.
   - **Follow-ups → Need setting up** lists vetted members who aren't on news@, and onboarding
     them adds them ([decision 0020](../decisions/0020-adding-members-to-mailing-lists.md));
   - new members are added to news@ by onboarding, so there's no subscription email to explain.
-- [ ] **Welcome email:** the standard template only mentions Cloudflare. If a one-off IONOS
-      version was used during the move, make sure it's gone from the settings folder.
+- [ ] **Delete the IONOS `[[onboarding.by_hand]]` step** from the settings file.
+- [ ] **Welcome email:** during the move it also asks new members to confirm the IONOS list.
+      Put the standard version back (saved beside it as `welcome-email.standard.md` in the
+      settings folder).
 - [ ] **Verify your email:** during the move it explains why members who already get APS email
       must still click Cloudflare's link. Put the normal version back (it was saved beside it as
       `verify-email-email.standard.md` in the settings folder).

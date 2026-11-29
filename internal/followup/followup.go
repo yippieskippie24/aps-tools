@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/yippieskippie24/aps-tools/internal/activity"
+	"github.com/yippieskippie24/aps-tools/internal/config"
 	"github.com/yippieskippie24/aps-tools/internal/connectors"
 	"github.com/yippieskippie24/aps-tools/internal/onboard"
 	"github.com/yippieskippie24/aps-tools/internal/progress"
@@ -220,8 +221,10 @@ func Count(results []Result) (ok, failed int) {
 
 // Run does k's Action for each person in turn and returns what happened
 // for each. It reports "3 of 11 · Alex Example" as it goes. Stopping ctx
-// stops before the next member. The follow-up must have an Action.
-func Run(ctx context.Context, k Kind, conns []connectors.Connector, people []connectors.Person, log *activity.Log) []Result {
+// stops before the next member. The follow-up must have an Action. byHand
+// are the settings' extra by-hand onboarding steps (config.Onboarding),
+// listed in each onboarded member's result so they aren't forgotten.
+func Run(ctx context.Context, k Kind, conns []connectors.Connector, people []connectors.Person, log *activity.Log, byHand []config.ByHandStep) []Result {
 	var out []Result
 	for i, p := range people {
 		if ctx.Err() != nil {
@@ -238,7 +241,7 @@ func Run(ctx context.Context, k Kind, conns []connectors.Connector, people []con
 		case Unverified:
 			r = resend(pctx, conns, p, log)
 		case NeedsSetup:
-			r = onboardOne(pctx, conns, p, log)
+			r = onboardOne(pctx, conns, p, log, byHand)
 		default:
 			r = Result{Person: p, What: "There's nothing for the tool to change: email them instead."}
 		}
@@ -283,11 +286,12 @@ func resend(ctx context.Context, conns []connectors.Connector, p connectors.Pers
 
 // onboardOne checks a member again, live, and makes whatever changes the
 // tool can that are still needed (exactly as onboarding one member does).
-func onboardOne(ctx context.Context, conns []connectors.Connector, p connectors.Person, log *activity.Log) Result {
+func onboardOne(ctx context.Context, conns []connectors.Connector, p connectors.Person, log *activity.Log, byHand []config.ByHandStep) Result {
 	plan, err := onboard.Prepare(ctx, conns, p.Email)
 	if err != nil {
 		return Result{Person: p, What: err.Error()}
 	}
+	plan.AddByHand(byHand)
 	if plan.Person.Name() != "" {
 		p = plan.Person
 	}
@@ -319,14 +323,14 @@ func onboardOne(ctx context.Context, conns []connectors.Connector, p connectors.
 	default:
 		r.What = strings.Join(did, "; ") + "."
 	}
-	var byHand []string
+	var left []string // steps still to do by hand
 	for _, s := range plan.Steps {
 		if s.Kind == onboard.Manual && s.System != onboard.WelcomeStep {
-			byHand = append(byHand, s.System)
+			left = append(left, s.System)
 		}
 	}
-	if len(byHand) > 0 {
-		r.What += " Still to do by hand: " + connectors.JoinPlain(byHand) + "."
+	if len(left) > 0 {
+		r.What += " Still to do by hand: " + connectors.JoinPlain(left) + "."
 	}
 	return r
 }

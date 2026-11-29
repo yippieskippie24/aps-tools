@@ -271,11 +271,11 @@ func (a App) runFollowup(k followup.Kind, people []connectors.Person) (App, tea.
 		if logErr != nil {
 			return followupDoneMsg{kind: k, err: fmt.Errorf("the activity log can't be written, so nothing was changed: %w", logErr)}
 		}
-		_, conns, err := a.connect(ctx)
+		cfg, conns, err := a.connect(ctx)
 		if err != nil {
 			return followupDoneMsg{kind: k, err: err}
 		}
-		results := followup.Run(ctx, k, conns, people, log)
+		results := followup.Run(ctx, k, conns, people, log, cfg.Onboarding.ByHand)
 		r, rerr := roster.Load(ctx, conns)
 		return followupDoneMsg{kind: k, results: results, roster: r, rosterErr: rerr}
 	})

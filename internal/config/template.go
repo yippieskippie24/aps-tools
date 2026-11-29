@@ -107,6 +107,20 @@ access_requested = {{ .Sheet.AccessRequested }}
 # vetted, because they joined before it was tracked. Leave blank to require
 # "App vetted" for everyone. "aps-tools setup sheet" suggests a date.
 vetting_started = {{ q .Sheet.VettingStarted }}
+
+# Extra steps to do by hand for every new member, which the tool can't do
+# itself (for example, while moving between email systems). Each one shows in
+# every onboarding plan as a "do by hand" step. Add one block per step, and
+# delete the block when it's no longer needed:
+#   [[onboarding.by_hand]]
+#   name = "Old mailing list"
+#   action = "Add them to the old mailing list by hand."
+{{- range .Onboarding.ByHand }}
+
+[[onboarding.by_hand]]
+name = {{ q .Name }}
+action = {{ q .Action }}
+{{- end }}
 `
 
 var tmpl = template.Must(template.New("config").Funcs(template.FuncMap{"q": tomlString}).Parse(fileTemplate))

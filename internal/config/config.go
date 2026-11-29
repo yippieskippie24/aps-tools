@@ -48,6 +48,27 @@ type Config struct {
 	// Sheet holds the settings for the membership Google Sheet.
 	// See docs/setup/google-sheet.md.
 	Sheet Sheet `toml:"google_sheet"`
+	// Onboarding holds extra settings for onboarding new members.
+	// See docs/onboarding-process.md.
+	Onboarding Onboarding `toml:"onboarding"`
+}
+
+// Onboarding holds extra settings for onboarding new members.
+type Onboarding struct {
+	// ByHand are extra steps to do by hand for every new member, which the
+	// tool can't do itself. Each one appears in every onboarding plan (and
+	// its results) as a "do by hand" step, so it isn't forgotten. They're
+	// settings rather than code so a temporary step, e.g. while moving
+	// between email systems, can be added and removed without a new release.
+	ByHand []ByHandStep `toml:"by_hand"`
+}
+
+// ByHandStep is one extra step done by hand for every new member.
+type ByHandStep struct {
+	// Name is the step's name in the plan, e.g. "Old mailing list".
+	Name string `toml:"name"`
+	// Action says what to do, e.g. "Add them to the old list by hand."
+	Action string `toml:"action"`
 }
 
 // Sheet holds the settings for the APS membership Google Sheet.

@@ -83,6 +83,10 @@ func TestSaveKeepsCommentsAndRoundTrips(t *testing.T) {
 			ServiceDeskID:   "7",
 			ServiceDeskName: `Help \ Desk`,
 		},
+		Onboarding: Onboarding{ByHand: []ByHandStep{
+			{Name: "Old mailing list", Action: `Add them in the "old" list's settings.`},
+			{Name: "Second step", Action: "Something else."},
+		}},
 	}
 	if err := SaveTo(path, want); err != nil {
 		t.Fatal(err)
@@ -91,7 +95,7 @@ func TestSaveKeepsCommentsAndRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("saved file doesn't load: %v", err)
 	}
-	if *got != *want {
+	if !reflect.DeepEqual(got, want) {
 		t.Errorf("round trip changed the settings:\n got  %+v\n want %+v", *got, *want)
 	}
 	raw, _ := os.ReadFile(path)
