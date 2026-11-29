@@ -83,6 +83,13 @@ sheet (counts only; the names are in the tool, not here):
 | One of the above is a personal @ address | 1 | The member is also subscribed with their own address: drop it |
 | On the sheet but **not subscribed** to IONOS | 7 | Include them (onboarding adds them to news@): several are recent members |
 
+**Role addresses** (checked 29 November 2026): every recipient is verified with Cloudflare, except
+one prints@ recipient who is no longer a member. Decision: prints@ goes to a current, verified
+member instead. One person receives five of the six role addresses.
+
+The names and addresses behind these decisions are kept privately, in `switchover-notes.md` in
+the aps-tools settings folder (next to `config.toml`), not in this repository.
+
 The sheet is the source of truth: `LIST_NEWS` should end up as every vetted member's own address.
 Anyone subscribed to IONOS who isn't on the sheet is a question for the membership chair, not
 something to copy across automatically.
@@ -163,6 +170,9 @@ something to copy across automatically.
   - new members are added to news@ by onboarding, so there's no subscription email to explain.
 - [ ] **Welcome email:** the standard template only mentions Cloudflare. If a one-off IONOS
       version was used during the move, make sure it's gone from the settings folder.
+- [ ] **Verify your email:** during the move it explains why members who already get APS email
+      must still click Cloudflare's link. Put the normal version back (it was saved beside it as
+      `verify-email-email.standard.md` in the settings folder).
 - [ ] **Cancel the IONOS email product**, once nothing depends on it. Check first that it isn't
       bundled with the domain or the website.
 - [ ] **Update the docs:** remove the "switch-over is planned" notes in
