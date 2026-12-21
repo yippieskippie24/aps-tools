@@ -170,10 +170,16 @@ something to copy across automatically.
 
 - [ ] **Turn off the IONOS mailing list** once list mail is arriving through Cloudflare, so nobody
       gets everything twice. Tell members it's done.
-- [ ] **Remove IONOS from SPF** and the IONOS **autodiscover** record, once nothing sends or
-      reads mail through IONOS any more.
-- [ ] **Add a DMARC record** (`_dmarc`, `v=DMARC1; p=none; rua=mailto:<an address you read>`)
+- [x] **Remove IONOS from SPF** and the IONOS **autodiscover** record, once nothing sends or
+      reads mail through IONOS any more. Done by 21 December 2026: SPF lists only Cloudflare,
+      and the `autodiscover` CNAME (to IONOS's `adsredir.1and1.info`, proxied) was deleted. To
+      undo, add that CNAME back in DNS → Records.
+- [x] **Add a DMARC record** (`_dmarc`, `v=DMARC1; p=none; rua=mailto:<an address you read>`)
       to start seeing reports about mail sent as the domain. Tighten it later.
+      Done 21 December 2026 by turning on Cloudflare's **DMARC Management** (Email → DMARC
+      Management). It added a `p=none` record whose reports go to Cloudflare, so there's no
+      mailbox to watch: read them on that page. Before tightening the policy, check there that
+      the Jira help desk's mail (sent via Atlassian) passes, since SPF doesn't list Atlassian.
 - [ ] **In aps-tools** (nothing to change; this is what to expect):
   - the member check now reports news@ membership alongside verification;
   - **Follow-ups → Need setting up** lists vetted members who aren't on news@, and onboarding
