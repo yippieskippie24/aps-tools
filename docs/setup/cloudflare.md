@@ -19,8 +19,12 @@ forwards it to that group's members.
   dashboard: **Workers & Pages** → the list Worker → **Settings** → **Variables and Secrets**.
 - **The variables must be type "Text", not "Secret".** Cloudflare never reveals Secret values,
   so the tool couldn't read the list.
-- **New group address:** add a routing rule (Send to Worker → the list Worker) plus a `LIST_`
-  variable. No code change needed.
+- **New group address:** in the app, **Mailing lists** → **n** (or `aps-tools lists create
+  <name>`). That makes the `LIST_` variable and the routing rule (Send to Worker → the list
+  Worker). You can also do both by hand in the dashboard; no code change is needed either way.
+- **Managing lists:** the app's **Mailing lists** screen (and `aps-tools lists`) shows every list,
+  adds and removes people, deletes lists, and can undo its last change to a list
+  ([decision 0021](../decisions/0021-managing-mailing-lists.md)).
 - Everyone on a list must also be a **verified destination address** (see below), or Cloudflare
   silently won't deliver to them. `aps-tools cloudflare discover` counts any who aren't.
 
@@ -43,7 +47,8 @@ Worker exists, it reports 1 and 2 and says the list couldn't be checked.
 - Access to the APS Cloudflare account.
 - A Cloudflare API token, created in step 1. It can read everything the tool checks, and can
   **edit** just two things, so onboarding can add new members: destination addresses, and the
-  list Worker's `LIST_` variables. The tool always shows what it will change and asks first.
+  list Worker's `LIST_` variables, and routing rules (only to make or delete a mailing list). The
+  tool always shows what it will change and asks first.
 
 ## 1. Create an API token
 
@@ -54,7 +59,7 @@ Worker exists, it reports 1 and 2 and says the list couldn't be checked.
 4. **Token name:** `aps-tools`
 5. **Permissions.** The token is built from **policies**. Each policy has a **type** (Account or
    Zone), the **resources** it covers, and its **permissions**. You need **two policies**. Every
-   permission is **Read** except two **Edit**s, explained below the tables.
+   permission is **Read** except three **Edit**s, explained below the tables.
 
    **Policy 1 — type: Account.** Resources: the APS account. Permissions:
 
@@ -69,7 +74,7 @@ Worker exists, it reports 1 and 2 and says the list couldn't be checked.
 
    | Permission | Access |
    |---|---|
-   | Email Routing Rules | Read |
+   | Email Routing Rules | **Edit** |
    | Zone Settings | Read |
    | Zone | Read |
 
@@ -82,21 +87,22 @@ Worker exists, it reports 1 and 2 and says the list couldn't be checked.
      **Workers KV Storage: Read**.
 
 6. **Expiration:** optional. If you set an end date, add a calendar reminder.
-7. Click **Continue to summary**, check that only Email Routing Addresses and Workers Scripts say
-   **Edit** (everything else **Read**), then **Create Token**.
+7. Click **Continue to summary**, check that only Email Routing Addresses, Workers Scripts and Email
+   Routing Rules say **Edit** (everything else **Read**), then **Create Token**.
 8. **Copy the token now.** Cloudflare shows it only once. Save it in 1Password (and copy its
    secret reference), or keep it on the clipboard if you use the Keychain.
 
-> **Why these two are Edit.** Everything else only reads, so even a bug can't change routing rules
-> or anything else in APS email.
+> **Why these three are Edit.** Everything else only reads, so even a bug can't change DNS or
+> anything else in APS email.
 >
 > | Permission | What the tool changes with it |
 > |---|---|
 > | Email Routing Addresses | Adds a new member as a destination address, so Cloudflare emails them the verification link ([decision 0017](../decisions/0017-cloudflare-and-jira-onboarding-steps.md)). Re-sends that email when asked ([decision 0016](../decisions/0016-resend-cloudflare-verification.md)). |
-> | Workers Scripts | Adds a new member's address to `LIST_NEWS` on the list Worker, and `aps-tools cloudflare add-to-list` / `remove-from-list` change any list ([decision 0020](../decisions/0020-adding-members-to-mailing-lists.md)). |
+> | Workers Scripts | Adds a new member's address to `LIST_NEWS` on the list Worker, and changes who's on any list from the app's **Mailing lists** screen or `aps-tools lists` ([decisions 0020](../decisions/0020-adding-members-to-mailing-lists.md) and [0021](../decisions/0021-managing-mailing-lists.md)). |
+> | Email Routing Rules | Makes the routing rule for a new mailing list, and deletes it when a list is deleted. Nothing else: forwarding rules for single addresses are never touched ([decision 0021](../decisions/0021-managing-mailing-lists.md)). Without it, everything else still works; only making and deleting lists is refused, naming this permission. |
 >
 > **Already have a read-only token?** Edit the same token (API Tokens → ⋯ → **Edit**) and change
-> those two to Edit. Editing permissions doesn't change the token itself, so nothing in 1Password
+> those to Edit. Editing permissions doesn't change the token itself, so nothing in 1Password
 > or the tool's settings needs updating. If a change is refused for lack of permission, the tool
 > says which permission it needs.
 

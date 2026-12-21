@@ -51,3 +51,7 @@ What does this make easier or harder?
 | [0015](0015-member-emails-and-page-server.md) | Templates for common member emails, shown by a local page server |
 | [0016](0016-resend-cloudflare-verification.md) | Re-send Cloudflare's verification email by removing and re-adding the address |
 | [0017](0017-cloudflare-and-jira-onboarding-steps.md) | Onboarding adds the Cloudflare address and the Jira customer |
+| [0018](0018-member-actions-popup.md) | One actions popup for a member, on every screen |
+| [0019](0019-bulk-follow-ups.md) | Bulk follow-ups: choose who, then one member at a time |
+| [0020](0020-adding-members-to-mailing-lists.md) | Adding members to mailing lists by editing the list Worker's settings |
+| [0021](0021-managing-mailing-lists.md) | Managing the mailing lists from the tool: plans, list history and undo |

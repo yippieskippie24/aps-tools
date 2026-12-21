@@ -107,30 +107,8 @@ func (c *Connector) ApplyListChange(ctx context.Context, ch ListChange) (string,
 	}
 	ch = fresh
 	worker, variable := ch.List.Worker, ch.List.Variable
-
-	before, err := c.client.GetWorkerBindingsRaw(ctx, c.cfg.AccountID, worker)
-	if err != nil {
+	if err := c.saveVariable(ctx, worker, variable, varReplace, ch.NewValue); err != nil {
 		return "", err
-	}
-	after, err := replaceVariable(before, variable, ch.NewValue)
-	if err != nil {
-		return "", err
-	}
-	if err := c.client.PatchWorkerBindings(ctx, c.cfg.AccountID, worker, after); err != nil {
-		if strings.Contains(err.Error(), "missing a permission") {
-			return "", errors.New("Cloudflare refused to change the list Worker: the API token needs Workers Scripts: Edit (see docs/setup/cloudflare.md, step 1)")
-		}
-		return "", fmt.Errorf("couldn't change %s: %w", variable, err)
-	}
-
-	// Read it back: the list must have the change, and nothing else may
-	// have changed.
-	check, err := c.client.GetWorkerBindingsRaw(ctx, c.cfg.AccountID, worker)
-	if err != nil {
-		return "", fmt.Errorf("%s was saved, but it couldn't be read back to check it (%v): look at the %q Worker's Variables and Secrets in Cloudflare", variable, err, worker)
-	}
-	if problem := compareBindings(after, check); problem != "" {
-		return "", fmt.Errorf("%s was saved, but the Worker doesn't look as expected: %s. Check the %q Worker's Variables and Secrets in Cloudflare", variable, problem, worker)
 	}
 	verb := "Added them to "
 	if !ch.Add {
@@ -147,10 +125,121 @@ type binding struct {
 	Text string `json:"text"`
 }
 
+// varMode is what saveVariable does to the variable.
+type varMode int
+
+const (
+	varReplace varMode = iota // change an existing variable's value
+	varCreate                 // add a new Text variable
+	varRemove                 // take the variable away
+)
+
+// saveVariable changes one Text variable on worker (see the file comment
+// for why this is careful), then reads the Worker back to check that only
+// that variable changed. This CHANGES the list Worker.
+func (c *Connector) saveVariable(ctx context.Context, worker, variable string, mode varMode, value string) error {
+	before, err := c.client.GetWorkerBindingsRaw(ctx, c.cfg.AccountID, worker)
+	if err != nil {
+		return err
+	}
+	var after []json.RawMessage
+	switch mode {
+	case varCreate:
+		after, err = addVariable(before, variable, value)
+	case varRemove:
+		after, err = removeVariable(before, variable)
+	default:
+		after, err = replaceVariable(before, variable, value)
+	}
+	if err != nil {
+		return err
+	}
+	if err := c.client.PatchWorkerBindings(ctx, c.cfg.AccountID, worker, after); err != nil {
+		if strings.Contains(err.Error(), "missing a permission") {
+			return errors.New("Cloudflare refused to change the list Worker: the API token needs Workers Scripts: Edit (see docs/setup/cloudflare.md, step 1)")
+		}
+		return fmt.Errorf("couldn't change %s: %w", variable, err)
+	}
+
+	// Read it back: the list must have the change, and nothing else may
+	// have changed.
+	check, err := c.client.GetWorkerBindingsRaw(ctx, c.cfg.AccountID, worker)
+	if err != nil {
+		return fmt.Errorf("%s was saved, but it couldn't be read back to check it (%v): look at the %q Worker's Variables and Secrets in Cloudflare", variable, err, worker)
+	}
+	if problem := compareBindings(after, check); problem != "" {
+		return fmt.Errorf("%s was saved, but the Worker doesn't look as expected: %s. Check the %q Worker's Variables and Secrets in Cloudflare", variable, problem, worker)
+	}
+	return nil
+}
+
+// checkBindings refuses a Worker with a secret (see ErrListSecret), and
+// reports whether variable is already there.
+func checkBindings(bindings []json.RawMessage, variable string) (bool, error) {
+	found := false
+	for _, raw := range bindings {
+		var b binding
+		if err := json.Unmarshal(raw, &b); err != nil {
+			return false, fmt.Errorf("couldn't understand the Worker's settings: %w", err)
+		}
+		if strings.Contains(b.Type, "secret") {
+			return false, ErrListSecret
+		}
+		if b.Name == variable {
+			if b.Type != "plain_text" {
+				return false, fmt.Errorf("%s isn't a Text variable (it's %q), so the tool won't change it", variable, b.Type)
+			}
+			found = true
+		}
+	}
+	return found, nil
+}
+
+// addVariable returns bindings plus a new Text variable. Every existing
+// binding is returned exactly as it was.
+func addVariable(bindings []json.RawMessage, variable, value string) ([]json.RawMessage, error) {
+	found, err := checkBindings(bindings, variable)
+	if err != nil {
+		return nil, err
+	}
+	if found {
+		return nil, fmt.Errorf("the Worker already has a %s variable", variable)
+	}
+	raw, err := json.Marshal(binding{Name: variable, Type: "plain_text", Text: value})
+	if err != nil {
+		return nil, err
+	}
+	return append(append([]json.RawMessage{}, bindings...), raw), nil
+}
+
+// removeVariable returns bindings without variable. Every other binding
+// is returned exactly as it was.
+func removeVariable(bindings []json.RawMessage, variable string) ([]json.RawMessage, error) {
+	found, err := checkBindings(bindings, variable)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, fmt.Errorf("the Worker has no %s variable", variable)
+	}
+	out := make([]json.RawMessage, 0, len(bindings))
+	for _, raw := range bindings {
+		var b binding
+		_ = json.Unmarshal(raw, &b) // checked above
+		if b.Name != variable {
+			out = append(out, raw)
+		}
+	}
+	return out, nil
+}
+
 // replaceVariable returns bindings with variable's text set to value.
 // Every other binding is returned exactly as it was. It refuses a Worker
 // with a secret (see ErrListSecret).
 func replaceVariable(bindings []json.RawMessage, variable, value string) ([]json.RawMessage, error) {
+	if _, err := checkBindings(bindings, variable); err != nil {
+		return nil, err
+	}
 	out := make([]json.RawMessage, 0, len(bindings))
 	found := false
 	for _, raw := range bindings {
@@ -158,15 +247,9 @@ func replaceVariable(bindings []json.RawMessage, variable, value string) ([]json
 		if err := json.Unmarshal(raw, &b); err != nil {
 			return nil, fmt.Errorf("couldn't understand the Worker's settings: %w", err)
 		}
-		if strings.Contains(b.Type, "secret") {
-			return nil, ErrListSecret
-		}
 		if b.Name != variable {
 			out = append(out, raw)
 			continue
-		}
-		if b.Type != "plain_text" {
-			return nil, fmt.Errorf("%s isn't a Text variable (it's %q), so the tool won't change it", variable, b.Type)
 		}
 		// Keep every other field of the binding; change only its text.
 		var fields map[string]json.RawMessage

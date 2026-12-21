@@ -95,7 +95,8 @@ func (a App) onProgress(msg progressMsg) (App, tea.Cmd) {
 func finishesTask(msg tea.Msg) bool {
 	switch msg.(type) {
 	case doctorDoneMsg, peopleDoneMsg, checkDoneMsg, rosterDoneMsg, memberRefreshedMsg, emailOpenedMsg,
-		popPlanMsg, popRunMsg, popEmailSentMsg, popResendMsg, popCheckedMsg, followupDoneMsg, groupOpenedMsg, groupSentMsg:
+		popPlanMsg, popRunMsg, popEmailSentMsg, popResendMsg, popCheckedMsg, followupDoneMsg, groupOpenedMsg, groupSentMsg,
+		listsDoneMsg, memberListsMsg, listPlanMsg, listRunMsg:
 		return true
 	}
 	return false

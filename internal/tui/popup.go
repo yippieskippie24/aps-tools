@@ -46,7 +46,10 @@ type popup struct {
 	checks  []checkRow
 	refresh func(p *popup)
 	top     int // first tick box shown when they don't all fit
-	items   []popItem
+	// allowNone lets enter move on with nothing ticked (e.g. a member's
+	// lists, where "on none of them" is a real choice).
+	allowNone bool
+	items     []popItem
 	// pick is the highlighted row: the tick boxes come first, then items.
 	pick int
 	// An optional text box (e.g. the reason for an override). When there's
@@ -191,7 +194,7 @@ func (a App) updatePopup(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		// the suggested action (so a second enter does it), rather than
 		// ticking. Space is the only key that ticks.
 		if p.pick < nc {
-			if len(p.ticked()) == 0 {
+			if len(p.ticked()) == 0 && !p.allowNone {
 				p.note = "Tick someone first: space ticks the highlighted person, a ticks everyone."
 				return a, nil
 			}

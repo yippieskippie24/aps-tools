@@ -69,7 +69,6 @@ func (mv memberView) name() string {
 // suggested action first among those available.
 func (a App) memberActions(mv memberView) []popItem {
 	var items []popItem
-	email := mv.person.Email
 
 	// 1. Onboarding (or overriding the sheet first).
 	switch {
@@ -113,19 +112,14 @@ func (a App) memberActions(mv memberView) []popItem {
 	}
 	items = append(items, resend)
 
-	// 4. Check again, 5. their activity.
+	// 4. Check again, 5. their mailing lists (and their activity log,
+	// shared with the Mailing lists screen: listsscreen.go).
 	checkLabel := "Check every system again"
 	if !mv.checked() {
 		checkLabel = "Check every system"
 	}
-	items = append(items,
-		popItem{label: checkLabel, run: func(a App) (App, tea.Cmd) { return a.recheck(mv.person) }},
-		popItem{label: "Their activity log", run: func(a App) (App, tea.Cmd) {
-			a = a.openLog()
-			a.log.filter.SetValue(email)
-			return a, nil
-		}},
-	)
+	items = append(items, popItem{label: checkLabel, run: func(a App) (App, tea.Cmd) { return a.recheck(mv.person) }})
+	items = append(items, a.listMemberItems(mv)...)
 
 	// The suggestion: onboarding when it's available (or not yet known),
 	// otherwise their emails (the popup suggests which).

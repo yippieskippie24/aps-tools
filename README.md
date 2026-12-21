@@ -45,7 +45,8 @@ aps-tools check alex@example.com   # check a member in every system
 aps-tools onboard alex@example.com # plan (and do) a new member's setup
 aps-tools followups                # members only part-way set up, and what to do
 aps-tools email welcome alex@example.com  # open an email, ready to copy into Mail
-aps-tools cloudflare add-to-list alex@example.com --list photos  # change a mailing list
+aps-tools lists                    # every mailing list (see: aps-tools lists --help)
+aps-tools lists add photos alex@example.com --dry-run  # plan a list change
 aps-tools email --help             # list every kind of member email
 aps-tools log                      # see what the tool has changed
 aps-tools setup                    # connect APS systems (guided)
@@ -76,8 +77,9 @@ Confirmations and choices appear in popups too, and the result shows on the bott
 | **2 Follow-ups** | Members only part-way set up: haven't verified their email, need setting up (usually the forum), or haven't used their forum invite. Pick one, tick who to include with **space** (nobody is ticked to start), then **Enter**. The tool works through them one at a time, then helps you email them: one email with everyone in Bcc when it has nothing personal in it (Verify your email), otherwise one by one. |
 | **3 Check a member** | Find anyone on the sheet straight away (only the sheet is read). Type part of a name, or paste an email, and press Enter for their popup. Type a full email address to act on someone who isn't on the sheet. |
 | **4 Onboard a new member** | Opens Members on **Needs setup**, where newly vetted members appear. Enter on one → **Onboard** shows their plan; **Make N changes now** sets them up, then offers their welcome email. Someone not on the sheet yet? In Check a member, type their email and choose **Override the sheet and onboard…** with a reason. |
-| **5 Activity log** | Every change the tool has made, newest first. |
-| **6 Test connections** | Make sure the tool can reach every system. |
+| **5 Mailing lists** | Every mailing list and who's on it, with who won't get mail yet (not verified) and who isn't on the sheet. **Enter** on a list: add or remove people, review people not on the sheet, undo the last change, copy the addresses, or delete it. **n** makes a new list. Every change shows its plan first. A member's popup (on any screen) also has **Mailing lists…** (tick their lists), **Change their email address on every list…** and **They've left APS: take them off every list…**. The same from Terminal: `aps-tools lists`. |
+| **6 Activity log** | Every change the tool has made, newest first. |
+| **7 Test connections** | Make sure the tool can reach every system. |
 
 ## Documentation
 

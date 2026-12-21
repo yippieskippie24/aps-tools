@@ -30,6 +30,7 @@ type MailingList struct {
 	Defined  bool     // the variable exists on the Worker
 	Secret   bool     // the variable is a Secret, so its value can't be read
 	Enabled  bool     // the routing rule is switched on
+	RuleID   string   // the routing rule's ID (to delete the list)
 }
 
 var notListChar = regexp.MustCompile(`[^A-Z0-9]`)
@@ -113,6 +114,7 @@ func (c *Client) LoadLists(ctx context.Context, accountID, zoneID string) ([]Mai
 			Worker:   worker,
 			Variable: ListVariable(address),
 			Enabled:  r.Enabled,
+			RuleID:   r.ID,
 		}
 		for _, b := range bindings {
 			if b.Name != l.Variable {

@@ -15,6 +15,7 @@ const (
 	actionFollowups
 	actionCheck
 	actionOnboard
+	actionLists
 	actionLog
 	actionDoctor
 	actionHelp
@@ -37,10 +38,11 @@ var menu = []menuItem{
 	{key: "2", title: "Follow-ups", desc: "Members only part-way set up: choose who, then follow up on them all at once", action: actionFollowups},
 	{key: "3", title: "Check a member", desc: "Find anyone on the sheet by name or email, then check them everywhere", action: actionCheck},
 	{key: "4", title: "Onboard a new member", desc: "Opens Members → Needs setup, where new vetted members wait. Not on the sheet? Check a member, type their email", action: actionOnboard},
-	{key: "5", title: "Activity log", desc: "Every change the tool has made, newest first", action: actionLog},
-	{key: "6", title: "Test connections", desc: "Make sure the tool can reach every system", action: actionDoctor},
-	{key: "7", title: "Help", desc: "Keys, documentation, and where things are kept", action: actionHelp},
-	{key: "8", title: "Quit", desc: "Close the app", action: actionQuit},
+	{key: "5", title: "Mailing lists", desc: "See every list and who's on it; add or remove people, make or delete lists, undo", action: actionLists},
+	{key: "6", title: "Activity log", desc: "Every change the tool has made, newest first", action: actionLog},
+	{key: "7", title: "Test connections", desc: "Make sure the tool can reach every system", action: actionDoctor},
+	{key: "8", title: "Help", desc: "Keys, documentation, and where things are kept", action: actionHelp},
+	{key: "9", title: "Quit", desc: "Close the app", action: actionQuit},
 }
 
 func (a App) viewHome(w int) string {

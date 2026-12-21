@@ -16,8 +16,10 @@ import (
 )
 
 // This file is the low-level conversation with Cloudflare's API. Reads are
-// GETs; the only changes are adding and removing a destination address
-// (send, below), used to re-send a member's verification email.
+// GETs. The only changes (each marked "This CHANGES …") are: adding and
+// removing a destination address, adding and removing a mailing list's
+// routing rule, and saving the list Worker's settings (its LIST_ variables).
+// Callers preview and ask first; see listedit.go and manage.go.
 // API reference: https://developers.cloudflare.com/api/
 
 // apiBase is Cloudflare's API address. Tests point the client elsewhere.
@@ -303,6 +305,7 @@ func (c *Client) GetRoutingSettings(ctx context.Context, zoneID string) (Routing
 
 // Rule is one Email Routing rule: "mail to X → do Y".
 type Rule struct {
+	ID       string `json:"id"` // needed to delete the rule
 	Name     string `json:"name"`
 	Enabled  bool   `json:"enabled"`
 	Matchers []struct {
@@ -331,6 +334,27 @@ func (c *Client) ListRules(ctx context.Context, zoneID string) ([]Rule, error) {
 			return all, nil
 		}
 	}
+}
+
+// CreateWorkerRule adds a rule sending mail for address to a Worker (how a
+// mailing list is switched on). This CHANGES the zone's routing, and needs
+// a token with Email Routing Rules: Edit.
+func (c *Client) CreateWorkerRule(ctx context.Context, zoneID, name, address, worker string) (Rule, error) {
+	body := map[string]any{
+		"name":     name,
+		"enabled":  true,
+		"matchers": []map[string]string{{"type": "literal", "field": "to", "value": address}},
+		"actions":  []map[string]any{{"type": "worker", "value": []string{worker}}},
+	}
+	var r Rule
+	err := c.send(ctx, http.MethodPost, "/zones/"+url.PathEscape(zoneID)+"/email/routing/rules", body, &r)
+	return r, err
+}
+
+// DeleteRule removes a routing rule. Mail to its address then falls to the
+// catch-all. This CHANGES the zone's routing.
+func (c *Client) DeleteRule(ctx context.Context, zoneID, id string) error {
+	return c.send(ctx, http.MethodDelete, "/zones/"+url.PathEscape(zoneID)+"/email/routing/rules/"+url.PathEscape(id), nil, nil)
 }
 
 // GetCatchAll returns the rule for mail to any address with no other rule.

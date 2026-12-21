@@ -136,10 +136,13 @@ become automatic as they're built ([decision 0011](decisions/0011-onboarding-pla
   early** as the app's **Follow-ups** screen and `aps-tools followups`: choose who's included, then
   re-send Cloudflare's email or onboard them all, and email each one
   ([decision 0019](decisions/0019-bulk-follow-ups.md)).
-- **Offboarding:** remove a lapsed member everywhere.
+- **Offboarding:** remove a lapsed member everywhere. 🟡 **Mailing lists done**: a member's
+  popup has "They've left APS: take them off every list…" (and `aps-tools lists offboard`),
+  optionally removing their destination address too
+  ([decision 0021](decisions/0021-managing-mailing-lists.md)). The forum and Jira are still by hand.
 - **Board changes:** half the board is elected each July. Update the role mailing lists
   (board-members@, treasurer@, …) and the forum's board group, with a preview. Needed before July
-  2027. See [the Phase 2 plan, §5](plans/phase-2-onboarding.md).
+  2027. The list half can already be done in the app's **Mailing lists** screen (decision 0021). See [the Phase 2 plan, §5](plans/phase-2-onboarding.md).
 
 ### Phase 4 — Reply tracking
 - Discourse: flag private messages waiting on a reply (Discourse API).

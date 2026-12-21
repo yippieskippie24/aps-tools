@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,6 +16,8 @@ import (
 	"github.com/yippieskippie24/aps-tools/internal/connectors"
 	"github.com/yippieskippie24/aps-tools/internal/doctor"
 	"github.com/yippieskippie24/aps-tools/internal/followup"
+	"github.com/yippieskippie24/aps-tools/internal/lists"
+	"github.com/yippieskippie24/aps-tools/internal/lists/liststest"
 	"github.com/yippieskippie24/aps-tools/internal/onboard"
 	"github.com/yippieskippie24/aps-tools/internal/roster"
 )
@@ -214,7 +217,65 @@ func TestWritePreviews(t *testing.T) {
 		help.screen = screenHelp
 		m, _ = help.Update(tea.WindowSizeMsg{Width: 84, Height: 34})
 		write("help", m.(App))
+
+		ls := listsPreview(t, a)
+		write("lists", ls)
+		lsMembers := ls
+		lsMembers.lists.members, lsMembers.lists.mcursor = true, 1
+		write("lists-members", lsMembers)
+		lsActions := ls
+		lsActions.lists.cursor = 1
+		lsActions, _ = lsActions.openPopup(lsActions.listActionsPopup(lsActions.lists.ov.Lists[1]))
+		write("lists-actions", lsActions)
+		lsPlan := ls
+		svc := liststest.New()
+		change, _ := listsPlanPreview(t, svc)
+		lsPlan, _ = lsPlan.openPopup(lsPlan.listPlanPopup(change, nil))
+		write("lists-plan", lsPlan)
+		lsMember := ls
+		lsMember, _ = lsMember.openPopup(lsMember.memberListsPopup(*ls.lists.ov, memberView{person: connectors.Person{Email: "alex.example@example.com", FirstName: "Alex", LastName: "Example"}}))
+		write("lists-member", lsMember)
 	}
+}
+
+// listsPlanPreview is a made-up plan for photos@.
+func listsPlanPreview(t *testing.T, svc *liststest.Service) (lists.Plan, error) {
+	return lists.PlanMembers(t.Context(), svc, "photos", []string{"new.member@example.com"}, []string{"amy@example.com"})
+}
+
+// listsPreview fills the Mailing lists screen with made-up lists.
+func listsPreview(t *testing.T, a App) App {
+	t.Helper()
+	svc := liststest.New()
+	svc.ListMembers = map[string][]string{
+		"news":      {"alex.example@example.com", "blair.sample@example.com", "casey.test@example.com", "drew.demo@example.com", "frankie.fixture@example.com", "old.member@example.net"},
+		"photos":    {"alex.example@example.com", "drew.demo@example.com"},
+		"board":     {"blair.sample@example.com", "frankie.fixture@example.com"},
+		"treasurer": {"treasurer.helper@example.net"},
+	}
+	svc.Dests = map[string]bool{"alex.example@example.com": true, "blair.sample@example.com": true, "casey.test@example.com": false,
+		"drew.demo@example.com": true, "frankie.fixture@example.com": true, "old.member@example.net": true, "treasurer.helper@example.net": true}
+	ov, err := lists.Load(t.Context(), []connectors.Connector{previewSheet{}, svc})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ov.CheckedAt = time.Now().Add(-2 * time.Minute)
+	a.screen = screenLists
+	a.lists = listsView{ov: &ov}
+	return a
+}
+
+// previewSheet is the made-up membership sheet for the lists preview.
+type previewSheet struct{ fakeSheet }
+
+func (previewSheet) AllMembers(context.Context) ([]connectors.DirectoryEntry, error) {
+	ok := connectors.MemberStatus{State: connectors.StateOK, Summary: "Vetted."}
+	var out []connectors.DirectoryEntry
+	for _, n := range [][2]string{{"Alex", "Example"}, {"Blair", "Sample"}, {"Casey", "Test"}, {"Drew", "Demo"}, {"Emery", "Placeholder"}, {"Frankie", "Fixture"}} {
+		out = append(out, connectors.DirectoryEntry{Person: connectors.Person{FirstName: n[0], LastName: n[1],
+			Email: strings.ToLower(n[0]) + "." + strings.ToLower(n[1]) + "@example.com"}, Status: ok})
+	}
+	return out, nil
 }
 
 // membersPreview fills the Members screen with made-up members.

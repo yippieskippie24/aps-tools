@@ -33,6 +33,7 @@ const (
 	screenMembers
 	screenLog
 	screenFollowups
+	screenLists
 )
 
 // App is the whole application's state (the Bubble Tea "model").
@@ -86,6 +87,8 @@ type App struct {
 	popFrom *popup
 	// followups is the Follow-ups screen (followupscreen.go).
 	followups followupsView
+	// lists is the Mailing lists screen (listsscreen.go).
+	lists listsView
 	// queue is a list of members being emailed one by one, if any.
 	queue *emailQueue
 
@@ -219,6 +222,8 @@ func (a App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a.followupMsg(msg)
 	case groupOpenedMsg, groupSentMsg:
 		return a.groupMsg(msg)
+	case listsDoneMsg, memberListsMsg, listPlanMsg, listRunMsg, listCopiedMsg:
+		return a.listsMsg(msg)
 
 	case tea.PasteMsg:
 		if a.pop != nil && a.pop.input != nil {
@@ -255,6 +260,8 @@ func (a App) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a.updateLog(msg)
 		case screenFollowups:
 			return a.updateFollowups(msg)
+		case screenLists:
+			return a.updateLists(msg)
 		}
 	}
 	return a, nil
@@ -303,6 +310,8 @@ func (a App) choose(item menuItem) (tea.Model, tea.Cmd) {
 		a.back = screenHome
 		a.members.tab, a.members.cursor, a.members.top = 0, 0, 0
 		return a.openMembers()
+	case actionLists:
+		return a.openLists()
 	case actionLog:
 		return a.openLog(), nil
 	case actionDoctor:
@@ -386,6 +395,8 @@ func (a App) screenContent(w int) (body, keys string) {
 		return a.viewLog(w), a.logKeys()
 	case screenFollowups:
 		return a.viewFollowups(w), a.followupKeys()
+	case screenLists:
+		return a.viewLists(w), a.listsKeys()
 	}
 	return "", ""
 }

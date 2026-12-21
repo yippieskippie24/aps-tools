@@ -76,9 +76,9 @@ func TestComingSoonShowsAMessage(t *testing.T) {
 	// Every current item is built, so add a pretend future one.
 	saved := menu
 	t.Cleanup(func() { menu = saved })
-	menu = append(slices.Clone(saved), menuItem{key: "9", title: "Board changes", action: actionComingSoon, phase: "Phase 3"})
+	menu = append(slices.Clone(saved), menuItem{key: "0", title: "Board changes", action: actionComingSoon, phase: "Phase 3"})
 	a := New(testDeps())
-	a, _ = press(t, a, "9")
+	a, _ = press(t, a, "0")
 	if !strings.Contains(a.status, "Phase 3") {
 		t.Errorf("status = %q, want it to mention Phase 3", a.status)
 	}
@@ -89,9 +89,9 @@ func TestComingSoonShowsAMessage(t *testing.T) {
 
 func TestTestConnectionsRunsDoctorAndShowsResults(t *testing.T) {
 	a := New(testDeps())
-	a, cmd := press(t, a, "6")
+	a, cmd := press(t, a, "7")
 	if a.screen != screenDoctor || !a.checking || cmd == nil {
-		t.Fatalf("pressing 5 should start a connection test (screen=%v checking=%v)", a.screen, a.checking)
+		t.Fatalf("pressing 7 should start a connection test (screen=%v checking=%v)", a.screen, a.checking)
 	}
 
 	// Simulate the background check finishing.
@@ -858,9 +858,9 @@ func TestActivityLogScreen(t *testing.T) {
 	_ = log.Add(activity.Entry{Member: "sam@example.com", System: "Mailing list (Cloudflare)", OK: false, What: "Re-send verification email: too many requests"})
 
 	a := tall(t, New(deps))
-	a, _ = press(t, a, "5")
+	a, _ = press(t, a, "6")
 	if a.screen != screenLog || len(a.log.entries) != 2 {
-		t.Fatalf("4 should open the activity log: screen %v, %d entries", a.screen, len(a.log.entries))
+		t.Fatalf("6 should open the activity log: screen %v, %d entries", a.screen, len(a.log.entries))
 	}
 	if a.log.entries[0].Member != "sam@example.com" {
 		t.Error("newest should be first")
