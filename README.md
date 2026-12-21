@@ -87,7 +87,7 @@ Confirmations and choices appear in popups too, and the result shows on the bott
 | Connect a system (Jira, 1Password, …) | [Setup guides](docs/setup/README.md) |
 | Set up or edit the member emails | [Member emails](docs/member-emails.md) |
 | Onboard a member by hand (or understand the process) | [How APS member onboarding works](docs/onboarding-process.md) |
-| Move APS email from IONOS to Cloudflare | [Switch-over checklist](docs/plans/email-switchover.md) |
+| See how APS email moved from IONOS to Cloudflare (December 2026) | [Switch-over record](docs/plans/email-switchover.md) |
 | Understand what the tool does and why | [Design](docs/design.md) |
 | Change the code | [Architecture](docs/architecture.md) · [Development Guide](docs/development.md) |
 | Know why a decision was made | [Decision records](docs/decisions/) |

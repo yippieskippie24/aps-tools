@@ -106,8 +106,8 @@ stop at.
 Progress: the check engine, `aps-tools check`, the "Check a member" screen, guided setup, and
 1Password support are built. **Jira is connected and confirmed with real data.** **Cloudflare**:
 the full check is built: verification, all-members list (`LIST_NEWS`), and other lists. So is
-`cloudflare discover`, which counts undeliverable list members. It works on the test account
-now, and on the APS account after the December 2026 switch-over
+`cloudflare discover`, which counts undeliverable list members. It runs on the APS account
+since APS email moved to Cloudflare in December 2026
 ([decision 0007](decisions/0007-mailing-lists-in-worker-variables.md); checklist:
 [plans/email-switchover.md](plans/email-switchover.md)). **Discourse**: the check and `discourse discover` are built and connected to the real forum. **Google Sheet**: the check and `sheet discover` are built. **Every Phase 1 system is now built**; the Cloudflare list check has been confirmed against a test account running the list Worker. The sheet is now connected too, so all four systems are connected with real data.
 
@@ -167,7 +167,7 @@ become automatic as they're built ([decision 0011](decisions/0011-onboarding-pla
 
 | # | Question | How we'll answer it |
 |---|---|---|
-| 1 | Where does the Cloudflare Worker keep the list of member addresses? | **Answered (2026-11-13):** there is no list Worker yet. APS email moves to Cloudflare in **December 2026**. Until then Email Routing is off, but members are already verifying their addresses. The list design (tested in a separate account) keeps each list in a Text variable `LIST_<NAME>` on one Worker; see [decision 0007](decisions/0007-mailing-lists-in-worker-variables.md). |
+| 1 | Where does the Cloudflare Worker keep the list of member addresses? | **Answered (2026-11-13), updated December 2026:** APS email moved to Cloudflare in **December 2026**, and the list Worker now delivers news@. The list design (tested in a separate account) keeps each list in a Text variable `LIST_<NAME>` on one Worker; see [decision 0007](decisions/0007-mailing-lists-in-worker-variables.md). |
 | 2 | How is Discourse sign-up configured (invite-only, approval, groups, SSO)? | **Answered:** invite-only, private, no approval, email logins, 90-day invites, no member group (see "Discourse" above). |
 | 3 | What are the Google Sheet's column headers, and which columns should the tool write? | **Headers answered:** start/paid/due dates, Member Status (Active/Inactive), New, App vetted, names, email, address, phones. The membership chair marks "New" while an application is in progress and "App vetted" = Y when complete; that's the onboarding gate. **Still open:** which column(s) Phase 2 should write. |
 | 4 | What should the welcome email say? | Write it together in Phase 2. |

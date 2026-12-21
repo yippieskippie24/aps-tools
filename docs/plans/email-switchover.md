@@ -1,8 +1,11 @@
 # Plan: moving APS email from IONOS to Cloudflare
 
-APS email (the all-members list and the role addresses) is moving from **IONOS** to **Cloudflare
+> **Done: the switch-over happened in December 2026.** APS email now runs on Cloudflare. This page
+> is kept as a record of how it was done. Unticked items in "Afterwards" may still need doing.
+
+APS email (the all-members list and the role addresses) moved from **IONOS** to **Cloudflare
 Email Routing** plus a list **Worker** ([decision 0007](../decisions/0007-mailing-lists-in-worker-variables.md)).
-This page is the checklist for the switch, planned for **December 2026**. Tick items off as they're done, and record
+This page was the checklist for the switch. Tick items off as they're done, and record
 anything learned here, so a future webmaster can see how it was done.
 
 Addresses below use `example.org`. The real domain, addresses and account names are in your
@@ -176,15 +179,19 @@ something to copy across automatically.
   - **Follow-ups → Need setting up** lists vetted members who aren't on news@, and onboarding
     them adds them ([decision 0020](../decisions/0020-adding-members-to-mailing-lists.md));
   - new members are added to news@ by onboarding, so there's no subscription email to explain.
-- [ ] **Delete the IONOS `[[onboarding.by_hand]]` step** from the settings file.
-- [ ] **Welcome email:** during the move it also asks new members to confirm the IONOS list.
+- [x] **Delete the IONOS `[[onboarding.by_hand]]` step** from the settings file.
+- [x] **Welcome email:** during the move it also asks new members to confirm the IONOS list.
       Put the standard version back (saved beside it as `welcome-email.standard.md` in the
       settings folder).
-- [ ] **Verify your email:** during the move it explains why members who already get APS email
+- [x] **Verify your email:** during the move it explains why members who already get APS email
       must still click Cloudflare's link. Put the normal version back (it was saved beside it as
       `verify-email-email.standard.md` in the settings folder).
+      Done December 2026: both standard versions are back in use. The move-era versions are
+      kept beside them as `welcome-email.transition.md` and `verify-email-email.transition.md`,
+      which the tool ignores.
 - [ ] **Cancel the IONOS email product**, once nothing depends on it. Check first that it isn't
       bundled with the domain or the website.
 - [ ] **Update the docs:** remove the "switch-over is planned" notes in
       [setup/cloudflare.md](../setup/cloudflare.md) and [design.md](../design.md), and record here what
-      happened and anything you'd do differently.
+      happened and anything you'd do differently. The notes were removed in December 2026;
+      what happened, and any lessons, are still to be written here.

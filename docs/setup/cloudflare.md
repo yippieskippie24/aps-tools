@@ -24,10 +24,9 @@ forwards it to that group's members.
 - Everyone on a list must also be a **verified destination address** (see below), or Cloudflare
   silently won't deliver to them. `aps-tools cloudflare discover` counts any who aren't.
 
-> **Status (Nov 2026):** the switch-over to Cloudflare is planned for **December 2026**. Until then
-> Email Routing is off and the list Worker doesn't exist yet, but members are already verifying
-> their addresses. The member check shows who has and hasn't, and notes that routing is off. The
-> step-by-step checklist for the move is [plans/email-switchover.md](../plans/email-switchover.md).
+> **Status (Dec 2026):** APS email moved from IONOS to Cloudflare in **December 2026**. Email
+> Routing is on, and news@ goes through the list Worker. The checklist used for the move is kept as
+> a record in [plans/email-switchover.md](../plans/email-switchover.md).
 
 Cloudflare only forwards mail to **destination addresses** whose owners have clicked a
 verification link from Cloudflare. So a member receives list mail only if they're:
